@@ -1,0 +1,42 @@
+cluster_name = "platform-dev-eks"
+aws_region   = "us-east-1"
+
+project_name = "platform"
+environment  = "dev"
+
+# The base EKS module creates the OIDC provider by default. Leave this null
+# unless you need to point to a specific provider ARN.
+oidc_provider_arn = null
+
+# First apply: keep these false so Terraform creates ECR, S3, SQS, IRSA,
+# namespaces, service accounts, and RBAC before the private images exist.
+install_falco          = false
+deploy_data_pipeline   = false
+deploy_agent_harness   = false
+enable_prowler_cronjob = false
+
+# Second apply: after scripts/build-and-push.ps1 succeeds, set these to true.
+# install_falco          = true
+# deploy_data_pipeline   = true
+# deploy_agent_harness   = true
+# enable_prowler_cronjob = true
+platform_image_tag = "0.1.0"
+
+# Keep broad Falco defaults off to avoid noisy EKS-managed user findings.
+enable_falco_default_k8s_audit_rules = false
+
+# Dry-run mode produces deterministic analysis without a model API key.
+agent_harness_model_provider = "dry-run"
+
+# To use OpenAI Responses API, create a Kubernetes Secret first, then set:
+# agent_harness_model_provider    = "openai"
+# agent_harness_model_name        = "your-model-name"
+# agent_harness_model_secret_name = "model-api"
+
+# Optional notifier secrets in the security namespace.
+# slack_webhook_secret_name = "slack-webhook"
+# jira_webhook_secret_name  = "jira-webhook"
+
+tags = {
+  Owner = "platform-team"
+}
