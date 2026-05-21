@@ -440,3 +440,111 @@ Run cluster creation or modification commands from the cluster Terraform directo
 Run security platform commands from this directory.
 
 Do not point the EKS cluster Terraform and this security platform Terraform at the same state file or backend key.
+
+
+Future update path(not done)
+```mermaid
+flowchart TD
+  subgraph C["Cluster Fleet"]
+    C1["EKS Cluster 1"]
+    C2["EKS Cluster 2"]
+    CN["EKS Cluster N"]
+
+    F["Falco k8saudit rules<br/>control-plane events"]
+    P["Prowler<br/>posture checks"]
+    V["Vulnerability scanners<br/>Inspector / Trivy / Grype"]
+    I["Inventory collectors<br/>K8s, AWS, IAM, assets"]
+  end
+
+  subgraph L["Local Cluster Processing"]
+    NF["Normalize events/findings"]
+    FIL["Filter noisy data"]
+    ENR0["Attach cluster/account/region identity"]
+  end
+
+  subgraph A["Central Security Account"]
+    S3["S3 evidence lake<br/>raw + normalized evidence"]
+    Q1["SQS raw-events"]
+    Q2["SQS normalized-findings"]
+    Q3["SQS enrichment-jobs"]
+    Q4["SQS ai-candidates"]
+    Q5["SQS notification-tickets"]
+
+    DDB["DynamoDB<br/>dedupe, finding state,<br/>identity state, TTL scratch"]
+    IDX["Search / Analytics<br/>OpenSearch or Athena"]
+  end
+
+  subgraph E["Enrichment + Validation"]
+    ID["Identity resolver<br/>IAM, STS, RBAC, IRSA,<br/>EKS access entries"]
+    CTX["Context enricher<br/>workloads, secrets, exposure,<br/>network policies, owners"]
+    RISK["Deterministic risk engine<br/>rules, scoring, grouping"]
+    VAL["Validator<br/>confirms AI-derived findings<br/>against exact evidence"]
+  end
+
+  subgraph AI["AI Pattern Discovery"]
+    BATCH["Candidate bundler<br/>compact clean facts"]
+    MODEL["OpenAI analysis<br/>pattern matching + derived issues"]
+    HYP["AI-derived findings<br/>proposed / validated / rejected"]
+  end
+
+  subgraph O["Human Output"]
+    FIND["Normalized Finding objects"]
+    MD["Human-readable markdown"]
+    TIX["Jira / ServiceNow tickets"]
+    SLK["Slack alerts"]
+    DASH["Dashboards / reports"]
+  end
+
+  C1 --> F
+  C2 --> F
+  CN --> F
+  C1 --> P
+  C2 --> P
+  CN --> P
+  C1 --> V
+  C2 --> V
+  CN --> V
+  C1 --> I
+  C2 --> I
+  CN --> I
+
+  F --> NF
+  P --> NF
+  V --> NF
+  I --> NF
+  NF --> FIL
+  FIL --> ENR0
+
+  ENR0 --> S3
+  ENR0 --> Q1
+
+  Q1 --> Q2
+  Q2 --> Q3
+  Q3 --> ID
+  Q3 --> CTX
+
+  ID --> DDB
+  CTX --> DDB
+  ID --> RISK
+  CTX --> RISK
+  S3 --> RISK
+  DDB --> RISK
+
+  RISK --> FIND
+  RISK --> BATCH
+  BATCH --> Q4
+  Q4 --> MODEL
+  MODEL --> HYP
+  HYP --> VAL
+  VAL --> FIND
+
+  FIND --> DDB
+  FIND --> S3
+  FIND --> IDX
+  FIND --> Q5
+
+  Q5 --> MD
+  Q5 --> TIX
+  Q5 --> SLK
+  IDX --> DASH
+```
